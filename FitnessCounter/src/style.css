@@ -1,0 +1,74 @@
+/* The app is set like the nutrition label on a package: ink on paper, heavy rules between parts, hairlines inside them. */
+:root { --bg: #f1eff3; --paper: #fff; --ink: #1a1418; --mute: #675d64; --hair: #d9d2d7; --accent: #a3195b; --on: #fff; --soft: #f8e6ef; --bad: #b3261e;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --bot: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); color-scheme: light }
+[data-theme=dark] { --bg: #151114; --paper: #1e191c; --ink: #f5eff2; --mute: #ab9fa6; --hair: #3b3338; --accent: #f07fb2; --on: #2c0819; --soft: #3a1e2c; --bad: #ff9a91;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; color-scheme: dark }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+html { background: var(--paper); -webkit-text-size-adjust: 100% }
+body { font: 400 16px/1.4 'Archivo Variable', sans-serif; color: var(--ink); background: var(--paper); overscroll-behavior: none }
+button, input, select, textarea { font: inherit; color: inherit }
+button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer }
+button:disabled { opacity: .45 }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+h1 { font-size: 23px; font-weight: 850; font-stretch: 88%; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere }
+h2 { font-size: 19px; font-weight: 800; font-stretch: 90% }
+small { display: block; font-size: 13.5px; color: var(--mute); font-weight: 400 }
+em { font-style: normal; color: var(--mute); font-weight: 400 }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.mute { color: var(--mute); font-size: 14.5px } .center { text-align: center } .pre { white-space: pre-wrap }
+.icon { width: 22px; height: 22px; flex: none }
+.row { display: flex; gap: 10px; align-items: flex-start } .row.end { justify-content: flex-end } .grow { flex: 1 } .row > .field { flex: 1; min-width: 0 }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px } .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px } .stack { display: grid; gap: 10px }
+
+.top, .bar { position: sticky; top: 0; z-index: 2; background: var(--paper); display: flex; align-items: center; gap: 4px; padding: calc(var(--top) + 8px) 16px 8px; min-height: calc(var(--top) + 60px) }
+.top h1 { font-size: 28px } .top > h1 { flex: 1 } .top > .iconbtn:first-child { margin-left: -12px }
+.bar { padding-left: 4px; padding-right: 6px; border-bottom: 1px solid var(--hair) } .bar h1 { flex: 1; font-size: 20px; padding: 4px 0 }
+.iconbtn { width: 46px; height: 46px; display: grid; place-items: center; flex: none; border-radius: 50% } .iconbtn:active { background: var(--soft) }
+.date { position: relative } .date input { position: absolute; inset: 0; opacity: 0; width: 100% } .date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100% }
+main { padding: 8px 16px 28px; display: grid; gap: 14px; align-content: start; max-width: 640px; margin: 0 auto } main > * { min-width: 0 }
+.tab { padding-bottom: calc(var(--bot) + 76px) }
+nav { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 3px solid var(--ink); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 4px calc(var(--bot) + 4px) }
+nav button { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 12.5px; font-weight: 550; color: var(--mute) } nav [aria-current] { color: var(--ink); font-weight: 800 }
+nav .scan { background: var(--accent); color: var(--on); border-radius: 6px; font-weight: 700; margin: 0 4px }
+.layer { position: fixed; inset: 0; z-index: 5; background: var(--paper) }
+.page { height: 100%; display: flex; flex-direction: column } .page main { flex: 1; overflow-y: auto; width: 100%; padding-top: 16px; overscroll-behavior: contain }
+.foot { padding: 10px 16px calc(var(--bot) + 10px); border-top: 1px solid var(--hair); background: var(--paper); width: 100%; max-width: 640px; margin: 0 auto }
+
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 50px; padding: 8px 18px; background: var(--accent); color: var(--on); font-weight: 700; border-radius: 6px; text-align: center; text-decoration: none }
+.btn:active { filter: brightness(.9) } .btn.quiet { background: var(--soft); color: var(--ink) } .btn.warn { color: var(--bad) } .btn.danger { background: var(--bad); color: var(--paper) } .btn.wide { width: 100% } .btn.small { min-height: 44px; padding: 4px 14px 4px 10px }
+.text { color: var(--accent); font-weight: 650; min-height: 46px; padding: 0 4px; text-align: right } .chart + .text { text-align: left; padding: 0 }
+.linkrow { width: 100%; min-height: 48px; color: var(--accent); font-weight: 650 } a { color: var(--accent) } a.btn { color: var(--on) }
+.note { background: var(--soft); border-radius: 6px; padding: 12px 14px; font-size: 15px; display: block } .note.tap b { display: block; color: var(--accent) } .note .row { align-items: flex-end; margin-top: 10px }
+
+.field { display: grid; gap: 5px; align-content: start } .field > span { font-size: 14.5px; font-weight: 600 }
+input:not([type=checkbox]):not([type=date]), select, textarea { width: 100%; min-height: 50px; padding: 10px 12px; background: var(--bg); border: 1.5px solid transparent; border-radius: 6px; font-size: 17px; min-width: 0 }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: 0 } [aria-invalid=true] { border-color: var(--bad) !important } ::placeholder { color: var(--mute); opacity: .8 }
+.inp { position: relative; display: flex; align-items: center; background: var(--bg); border-radius: 6px } .inp i { font-style: normal; color: var(--mute); padding: 0 12px 0 0; margin-left: -4px; font-size: 15px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px } .chips button { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--hair); border-radius: 22px; font-size: 15px; font-weight: 550 } .chips [aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.tabs { display: flex; border-bottom: 1px solid var(--hair) } .tabs button { flex: 1; text-align: center; min-height: 46px; font-weight: 600; color: var(--mute); border-bottom: 5px solid transparent } .tabs [aria-pressed=true] { color: var(--ink); border-color: var(--ink) }
+.switch { display: flex; align-items: center; gap: 14px; min-height: 50px; flex: 1 } .switch span { flex: 1; font-weight: 600 } .switch input { appearance: none; width: 50px; height: 30px; border-radius: 15px; background: var(--mute); position: relative; flex: none; transition: background .15s } .switch input::after { content: ''; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; border-radius: 50%; background: var(--paper); transition: transform .15s } .switch input:checked { background: var(--accent) } .switch input:checked::after { transform: translateX(20px) }
+.remind { display: flex; gap: 16px } .remind > input { width: 130px !important }
+
+.rule { border-top: 10px solid var(--ink); padding-top: 8px; margin-top: 12px } .rule.first { margin-top: 0 }
+.hero { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; border-bottom: 10px solid var(--ink); padding-bottom: 6px } .hero b { font-size: clamp(64px, 21vw, 92px); font-weight: 900; font-stretch: 75%; line-height: .92; letter-spacing: -.02em } .hero span { font-size: 21px; font-weight: 800; font-stretch: 90% }
+.trio { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 5px solid var(--ink); font-size: 15px }
+.macro { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0 11px; border-bottom: 1px solid var(--hair); font-weight: 700 } .macro .meter { grid-column: 1 / -1 }
+.meter { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden } .meter i { display: block; height: 100%; background: var(--c); border-radius: 4px; transition: width .25s }
+.slot { border-top: 10px solid var(--ink); padding-top: 6px } .shead { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 0 6px; font-size: 18px }
+.entry, .item { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--hair) } .entry > span:first-child, .item > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere } .item .icon { width: 15px; height: 15px; margin-right: 6px; color: var(--accent); vertical-align: -2px }
+.addrow { display: flex; align-items: center; gap: 8px; min-height: 48px; width: 100%; border-top: 1px solid var(--hair); color: var(--accent); font-weight: 650 } .slot > .row { border-top: 1px solid var(--hair) } .slot > .row .addrow { border: 0 }
+.water { padding-top: 12px }
+.list { list-style: none; padding: 0 } .list > li:last-child { border-bottom: 1px solid var(--hair) } .ing > li { border-top: 1px solid var(--hair); padding: 10px 0 12px; display: grid; gap: 8px } .inghead { display: flex; justify-content: space-between; gap: 12px; font-weight: 600 } .ing .row > input { flex: 0 0 92px; width: 92px } .ing .row select { flex: 1 } .ing .iconbtn { margin-right: -10px }
+.empty { padding: 22px 0; display: grid; gap: 8px; color: var(--mute) } .empty p:first-child { color: var(--ink); font-weight: 750; font-size: 18px } .empty .btn { margin-top: 10px }
+.label { border: 2px solid var(--ink); padding: 8px 12px 6px } .lamount { font-weight: 600; padding-bottom: 6px } .lkcal { display: flex; justify-content: space-between; align-items: baseline; border-top: 10px solid var(--ink); border-bottom: 5px solid var(--ink); font-size: 22px; padding: 2px 0 } .lkcal .num { font-size: 42px; font-weight: 900; font-stretch: 80%; line-height: 1.1 }
+.lrow { display: flex; justify-content: space-between; padding: 7px 0; font-weight: 700; border-bottom: 1px solid var(--hair) } .label .lrow:last-child { border: 0 } .lrow.sub { padding-left: 18px; font-weight: 400 } .lrow .num { font-weight: 500 }
+.labelform { border: 2px solid var(--ink); padding: 0 12px } .labelform label { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--hair); font-weight: 600; padding: 5px 0 } .labelform label:last-child { border: 0 } .labelform .big { border-bottom: 5px solid var(--ink); font-size: 20px; font-weight: 850 } .labelform input { width: 104px !important; min-height: 46px !important; text-align: right } .labelform label > span:last-child { display: grid; grid-template-columns: 104px 28px; align-items: center; gap: 6px; font-size: 15px; font-weight: 400 }
+.read { font-size: 15.5px } .read b { font-size: 24px; font-weight: 850; font-stretch: 85% }
+.chart { width: 100%; display: block; touch-action: pan-y; user-select: none } .chart text { font-size: 11px; fill: var(--mute) } .grid { stroke: var(--hair); stroke-width: 1 } .mark { fill: var(--accent) } .mark.dim { opacity: .35 } .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3 } .chart .glabel, .chart .tip { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 3px } .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round } .dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2 } .cross { stroke: var(--mute) }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums } th, td { text-align: right; padding: 8px 0 8px 6px; border-bottom: 1px solid var(--hair) } th:first-child, td:first-child { text-align: left; padding-left: 0 }
+
+.toast { position: fixed; z-index: 9; left: 16px; right: 16px; bottom: calc(var(--bot) + 88px); max-width: 520px; margin: 0 auto; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 6px 16px; min-height: 50px; display: flex; align-items: center; gap: 16px } .toast span { flex: 1 } .toast button { font-weight: 800; text-decoration: underline; min-height: 44px; padding: 0 6px }
+.scrim { position: fixed; inset: 0; z-index: 8; background: rgb(20 10 16 / .55); display: grid; place-items: center; padding: 24px } .dialog { background: var(--paper); border-radius: 10px; padding: 22px; max-width: 400px; width: 100%; display: grid; gap: 18px; font-size: 17px }
+.spin { width: 30px; height: 30px; border: 4px solid var(--hair); border-top-color: var(--accent); border-radius: 50%; animation: s .8s linear infinite } @keyframes s { to { transform: rotate(1turn) } }
+.alarm { position: sticky; top: 0; z-index: 9; background: var(--bad); color: var(--paper); padding: calc(var(--top) + 10px) 16px 10px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 2.4s } }

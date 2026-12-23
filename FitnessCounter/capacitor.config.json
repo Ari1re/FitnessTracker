@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.ari1re.fitnesscounter",
+  "appName": "FitnessCounter",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_label",
+      "iconColor": "#A3195B"
+    },
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}
