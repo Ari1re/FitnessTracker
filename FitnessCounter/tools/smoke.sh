@@ -4,11 +4,14 @@ set -euo pipefail
 APP=io.github.ari1re.fitnesscounter
 mkdir -p smoke
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/ui.xml > smoke/ui.xml || true; }
+# Why Android says the app last stopped, and any crash it recorded.
+why() { echo "Exit reasons:"; adb shell dumpsys activity exit-info $APP | grep -E "timestamp=|reason=|description=|importance=" | head -24
+  echo "Crashes:"; adb logcat -b crash -d | tail -60; echo "Events:"; adb logcat -b events -d | grep -E "am_(crash|kill|proc_died|anr|proc_start|low_memory)|wm_(finish|destroy|task_removed)" | grep -E "$APP|low_memory" | tail -25; }
 wait_for() { for _ in $(seq 20); do screen; grep -qF "$1" smoke/ui.xml && return 0; sleep 3; done
   echo "Never saw: $1"; adb exec-out screencap -p > smoke/failed.png; 
-  echo "On screen:"; grep -oE '(text|content-desc|package)="[^"]+"' smoke/ui.xml | sort | uniq -c | head -40
+  why; echo "On screen:"; grep -oE '(text|content-desc|package)="[^"]+"' smoke/ui.xml | sort | uniq -c | head -40
   adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -3
-  adb logcat -d | grep -iE "Capacitor|chromium|FATAL|E AndroidRuntime|ANR in|fitnesscounter" | grep -v uiautomator | cut -c1-300 | tail -90; exit 1; }
+  adb logcat -d | grep -iE "Capacitor|chromium|FATAL|E AndroidRuntime|ANR in|fitnesscounter" | grep -v "uiautomator\|nativeloader" | cut -c1-300 | tail -90; exit 1; }
 tap() { screen; local b; b=$(python3 - "$1" <<'P'
 import re,sys
 for n in re.findall(r'<node [^>]*>', open('smoke/ui.xml', encoding='utf8').read()):
@@ -36,6 +39,13 @@ adb shell input tap 540 2200; sleep 6
 adb exec-out screencap -p > smoke/3-scan.png
 if adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -q "$APP"; then adb logcat -d | grep -E "FATAL EXCEPTION" -A25; exit 1; fi
 
+echo "--- ten cold starts"
+for i in $(seq 10); do
+  adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 7
+  adb shell pidof $APP >/dev/null && adb shell dumpsys activity activities | grep -m1 "topResumedActivity" | grep -q $APP || { echo "Start $i did not stay open"; why; exit 1; }
+done
+echo "Ten starts stayed open"
+
 echo "--- update test"
 build() { adb shell dumpsys package $APP | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
 adb uninstall $APP >/dev/null
@@ -49,6 +59,7 @@ adb shell am force-stop $APP # reopen so the page is at the top
 adb shell am start -W -n $APP/.MainActivity
 for _ in $(seq 30); do screen; grep -qE "Update ready|Update available" smoke/ui.xml && break; sleep 2; done
 adb exec-out screencap -p > smoke/4-update.png
+adb shell pidof $APP >/dev/null || { echo "The app closed before the update"; why; exit 1; }
 pressed=; for _ in $(seq 20); do if tap "Install now" || tap "Download and install"; then pressed=1; break; fi; sleep 2; done
 [ -n "$pressed" ] || wait_for "Install now button"
 for _ in $(seq 40); do
