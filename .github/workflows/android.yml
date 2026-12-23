@@ -80,6 +80,28 @@ jobs:
           name: FitnessCounter-${{ env.VERSION_NAME }}
           path: FitnessCounter/out/*.apk
 
+      - name: Let the emulator use hardware speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Install and open the APK on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: FitnessCounter
+          script: bash tools/smoke.sh out/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test
+          path: FitnessCounter/smoke/
+
       # Every push to main refreshes one "latest" release, so the newest APK is always at the same address.
       - name: Publish the latest build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

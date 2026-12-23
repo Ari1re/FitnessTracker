@@ -70,7 +70,7 @@ export const UnitSelect = ({ food, value, onValue, label = 'Unit' }) => <select 
 /* ---- numbers ---- */
 export const fmt = (n, d = 1) => n == null ? '–' : (+n.toFixed(Math.abs(n) >= 100 ? 0 : d)).toLocaleString('en-US')
 export const kc = n => n == null ? '–' : Math.round(n).toLocaleString('en-US')
-export const amountText = (qty, unit) => { const q = fmt(qty, 2); return unit === 'serving' && qty !== 1 ? `${q} servings` : `${q} ${unit}` }
+export const amountText = (qty, unit) => { const q = fmt(qty, 2); return `${q} ${qty > 1 && ['serving', 'cup'].includes(unit) ? unit + 's' : unit}` }
 export const us = () => state.settings.units === 'us'
 export const weightOut = kg => us() ? kg / 0.45359237 : kg
 export const weightIn = v => us() ? v * 0.45359237 : v

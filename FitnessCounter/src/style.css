@@ -50,7 +50,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: 0
 .remind { display: flex; gap: 16px } .remind > input { width: 130px !important }
 
 .rule { border-top: 10px solid var(--ink); padding-top: 8px; margin-top: 12px } .rule.first { margin-top: 0 }
-.hero { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; border-bottom: 10px solid var(--ink); padding-bottom: 6px } .hero b { font-size: clamp(64px, 21vw, 92px); font-weight: 900; font-stretch: 75%; line-height: .92; letter-spacing: -.02em } .hero span { font-size: 21px; font-weight: 800; font-stretch: 90% }
+.hero { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; border-bottom: 10px solid var(--ink); padding-bottom: 12px } .hero b { font-size: clamp(64px, 21vw, 92px); font-weight: 900; font-stretch: 75%; line-height: .92; letter-spacing: -.02em } .hero span { font-size: 21px; font-weight: 800; font-stretch: 90% }
 .trio { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 5px solid var(--ink); font-size: 15px }
 .macro { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 0 11px; border-bottom: 1px solid var(--hair); font-weight: 700 } .macro .meter { grid-column: 1 / -1 }
 .meter { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden } .meter i { display: block; height: 100%; background: var(--c); border-radius: 4px; transition: width .25s }

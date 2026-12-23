@@ -73,7 +73,7 @@ export const FoodRows = ({ list, onPick, trail }) => <ul class="list">{list.map(
 function CupPrompt({ food, unit, onSet }) {
   const [v, set] = useState('')
   const g = parseAmount(v)
-  return <div class="note"><p>{food.base === 'ml' ? `To weigh ${food.name}` : `To measure ${food.name} in ${unit}`}, enter what one cup of it weighs. You only do this once.</p>
+  return <div class="note"><p>{food.base === 'ml' ? `To weigh ${food.name}` : `To measure ${food.name} by volume`}, enter what one cup of it weighs. You only do this once.</p>
     <div class="row"><NumField label="One cup weighs" suffix="g" value={v} onValue={set} /><button class="btn" disabled={!(g > 0 && g < 2000)} onClick={() => onSet(g)}>Save</button></div></div>
 }
 export function Amount({ food, start, action, slot, date, onDone, onDelete }) {
@@ -205,7 +205,7 @@ export function MealView({ id, entry, slot, date, onDone, onDelete }) {
   return <Page title={m.name} actions={!entry && <><IconBtn n="copy" label="Duplicate" onClick={copy} /><IconBtn n="edit" label="Edit meal" onClick={() => push(MealEdit, { meal: m })} /><IconBtn n="trash" label="Delete" onClick={del} /></>}
     foot={<div class="row">{onDelete && <button class="btn quiet" onClick={onDelete}>Remove</button>}<button class="btn grow" disabled={!facts} onClick={done}>{entry ? 'Save' : 'Add to diary'}</button></div>}>
     <div class="row amt"><NumField label="Amount" inputMode="text" value={qty} onValue={setQty} onFocus={e => e.currentTarget.select()} />
-      <label class="field"><span>Unit</span><select value={unit} onChange={e => setUnit(e.currentTarget.value)}><option value="serving">{m.servings === 1 ? 'whole meal' : `serving (makes ${fmt(m.servings)})`}</option>{m.cookedG && ['g', 'oz'].map(u => <option value={u}>{u}, cooked</option>)}</select></label></div>
+      <label class="field"><span>Unit</span><select value={unit} onChange={e => setUnit(e.currentTarget.value)}><option value="serving">{m.servings === 1 ? 'whole meal' : `serving, 1 of ${fmt(m.servings)}`}</option>{m.cookedG && ['g', 'oz'].map(u => <option value={u}>{u}, cooked</option>)}</select></label></div>
     <Choice label={`Add to ${dateText(date).toLowerCase()}'s`} value={s} onValue={setS} options={state.settings.slots.map((x, i) => [i, x])} />
     <Label n={facts} amount={n > 0 ? amountText(n, unit) : null} />
     <h2 class="rule">Ingredients</h2>
