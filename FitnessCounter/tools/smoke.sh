@@ -44,10 +44,13 @@ adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
 adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
 for _ in 1 2 3 4 5 6; do tap "+ 8 oz" && break; adb shell input swipe 500 1700 500 1100 400; sleep 1; done
-for _ in 1 2 3; do adb shell input swipe 500 700 500 1900 200; done
+sleep 2
+adb shell am force-stop $APP # reopen so the page is at the top
+adb shell am start -W -n $APP/.MainActivity
 for _ in $(seq 30); do screen; grep -qE "Update ready|Update available" smoke/ui.xml && break; sleep 2; done
 adb exec-out screencap -p > smoke/4-update.png
-tap "Install now" || tap "Download and install"
+pressed=; for _ in $(seq 20); do if tap "Install now" || tap "Download and install"; then pressed=1; break; fi; sleep 2; done
+[ -n "$pressed" ] || wait_for "Install now button"
 for _ in $(seq 40); do
   [ "$(build)" -gt 1 ] && break
   screen; adb exec-out screencap -p > smoke/5-confirm.png
