@@ -13,7 +13,7 @@ export const upd = { phase: 'idle', build: 0, name: '', url: '', pct: 0, silent:
 const set = p => { Object.assign(upd, p); ping() }
 const mem = { get: k => { try { return +localStorage.getItem(k) || 0 } catch { return 0 } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { /* only a convenience */ } } }
 const HOUR = 3600e3
-let checking = false
+let checking = false, lastTry = 0
 
 async function download() {
   set({ phase: 'downloading', pct: 0 })
@@ -35,13 +35,13 @@ export async function updateNow() {
 }
 export async function check(byHand) {
   if (!native || checking || ['downloading', 'installing'].includes(upd.phase)) return
-  if (!byHand && (!state.settings.autoUpdate || Date.now() - mem.get('update-checked') < HOUR)) return
-  checking = true
+  if (!byHand && (!state.settings.autoUpdate || Date.now() - mem.get('update-checked') < HOUR || Date.now() - lastTry < HOUR / 12)) return
+  checking = true; lastTry = Date.now()
   if (byHand) set({ phase: 'checking' })
   try {
     const mine = +(await App.getInfo()).build, r = await checkUpdate(mine)
-    mem.set('update-checked', Date.now())
-    if (!r.newer || !r.url) return set({ phase: 'current' })
+    // Only "nothing new" is remembered across restarts, so a download that was cut off is picked up on the next open.
+    if (!r.newer || !r.url) { mem.set('update-checked', Date.now()); return set({ phase: 'current' }) }
     const s = await Updater.status()
     set({ build: r.build, name: r.name, url: r.url, silent: s.silent, phase: s.downloaded >= r.build ? 'ready' : 'available' })
     if (upd.phase === 'available' && state.settings.autoUpdate && !s.metered) await download().catch(() => {})
