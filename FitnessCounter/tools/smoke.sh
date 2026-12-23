@@ -5,7 +5,10 @@ APP=io.github.ari1re.fitnesscounter
 mkdir -p smoke
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/ui.xml > smoke/ui.xml || true; }
 wait_for() { for _ in $(seq 20); do screen; grep -qF "$1" smoke/ui.xml && return 0; sleep 3; done
-  echo "Never saw: $1"; adb exec-out screencap -p > smoke/failed.png; adb logcat -d -t 400 | grep -iE "$APP|capacitor|chromium|AndroidRuntime" | tail -60; exit 1; }
+  echo "Never saw: $1"; adb exec-out screencap -p > smoke/failed.png; 
+  echo "On screen:"; grep -oE '(text|content-desc|package)="[^"]+"' smoke/ui.xml | sort | uniq -c | head -40
+  adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -3
+  adb logcat -d | grep -iE "Capacitor|chromium|FATAL|E AndroidRuntime|ANR in|fitnesscounter" | grep -v uiautomator | cut -c1-300 | tail -90; exit 1; }
 tap() { screen; local b; b=$(python3 - "$1" <<'P'
 import re,sys
 for n in re.findall(r'<node [^>]*>', open('smoke/ui.xml', encoding='utf8').read()):
@@ -15,6 +18,7 @@ for n in re.findall(r'<node [^>]*>', open('smoke/ui.xml', encoding='utf8').read(
 P
 ); [ -n "$b" ] || return 1; adb shell input tap $b; sleep 1; }
 
+adb shell settings put global hide_error_dialogs 1
 adb install -r "$1"
 adb logcat -c
 adb shell am start -W -n $APP/.MainActivity
