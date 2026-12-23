@@ -43,6 +43,7 @@ export async function searchBuiltIn(q) {
 }
 
 /** Opens the phone's scanner. Returns the code, or null if it was closed. Throws with a plain message otherwise. */
+export const scanner = { open: false }
 export async function scanBarcode(onStatus = () => {}) {
   if (!native) throw new Error('The camera scanner works in the Android app. Type the number instead.')
   const { BarcodeScanner, BarcodeFormat: F } = await import('@capacitor-mlkit/barcode-scanning')
@@ -58,6 +59,7 @@ export async function scanBarcode(onStatus = () => {}) {
       BarcodeScanner.installGoogleBarcodeScannerModule().catch(e => { clearTimeout(timer); l.remove(); /already/i.test(e?.message || '') ? ok() : fail(e) })
     })
   }
+  scanner.open = true
   try {
     const { barcodes } = await BarcodeScanner.scan({ formats: [F.Ean13, F.Ean8, F.UpcA, F.UpcE], autoZoom: true })
     const b = barcodes[0]
@@ -65,7 +67,7 @@ export async function scanBarcode(onStatus = () => {}) {
   } catch (e) {
     if (/cancel/i.test(e?.message || '')) return null
     throw e
-  }
+  } finally { scanner.open = false }
 }
 
 export async function checkUpdate(currentBuild) {

@@ -68,8 +68,20 @@ public class UpdaterPlugin extends Plugin {
             o.put("downloaded", downloadedBuild());
             o.put("metered", net.isActiveNetworkMetered());
             o.put("allowed", getContext().getPackageManager().canRequestPackageInstalls());
+            o.put("silent", canInstallSilently());
             call.resolve(o);
         });
+    }
+
+    /** Android 12+ lets an app replace itself without asking once it was also the one that installed itself. */
+    private boolean canInstallSilently() {
+        if (Build.VERSION.SDK_INT < 31 || !getContext().getPackageManager().canRequestPackageInstalls()) return false;
+        try {
+            String me = getContext().getPackageName();
+            return me.equals(getContext().getPackageManager().getInstallSourceInfo(me).getInstallingPackageName());
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @PluginMethod
@@ -136,6 +148,7 @@ public class UpdaterPlugin extends Plugin {
 
     @PluginMethod
     public void install(PluginCall call) {
+        boolean quiet = Boolean.TRUE.equals(call.getBoolean("quiet", false));
         worker.execute(() -> {
             PackageInstaller installer = getContext().getPackageManager().getPackageInstaller();
             int id = -1;
@@ -154,7 +167,7 @@ public class UpdaterPlugin extends Plugin {
                         for (int n; (n = in.read(buf)) >= 0; ) out.write(buf, 0, n);
                         s.fsync(out);
                     }
-                    s.commit(statusIntent().getIntentSender());
+                    s.commit((quiet ? quietIntent() : statusIntent()).getIntentSender());
                 }
                 call.resolve();
             } catch (Exception e) {
@@ -164,7 +177,12 @@ public class UpdaterPlugin extends Plugin {
         });
     }
 
-    /** Goes to MainActivity, so a finished update also opens the new version. */
+    private PendingIntent quietIntent() {
+        Intent i = new Intent(getContext(), QuietInstallReceiver.class);
+        return PendingIntent.getBroadcast(getContext(), 8, i, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Goes to MainActivity, which is on screen and can show Android's confirmation. */
     private PendingIntent statusIntent() {
         Intent i = new Intent(getContext(), MainActivity.class).setAction(STATUS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Bundle options = null;

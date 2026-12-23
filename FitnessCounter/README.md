@@ -6,8 +6,8 @@ ingredients, and log a whole meal in one tap.
 **Install:** open the [latest release](../../../releases/tag/latest) on your phone, download the APK and open it.
 Android 8 or newer.
 
-**Updates:** the app checks this repo when you open it, downloads a new build on Wi-Fi, and installs it the next time
-you open the app. The first time, Android asks you to allow it. Turn this off in Settings.
+**Updates:** the app checks this repo when you open it, downloads a new build on Wi-Fi, and installs it after you
+leave the app. The first update needs your OK, and so does every update on Android 11 and older. Turn this off in Settings.
 
 ## What it does
 

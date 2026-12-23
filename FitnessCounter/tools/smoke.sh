@@ -61,10 +61,24 @@ for n in re.findall(r"<node [^>]*>", open("smoke/ui.xml", encoding="utf8").read(
 done
 echo "Updated from build 1 to build $(build)"
 [ "$(build)" -gt 1 ] || { adb logcat -d -t 600 | grep -iE "$APP|PackageInstaller|Capacitor" | tail -60; exit 1; }
-sleep 8
-adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true
-if ! adb shell pidof $APP; then echo "NOTE: app did not reopen by itself"; adb shell am start -W -n $APP/.MainActivity; fi
+sleep 3
+adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
 wait_for "8 fl oz"
 adb exec-out screencap -p > smoke/6-updated.png
+
+echo "--- quiet update test"
+adb uninstall $APP >/dev/null
+adb install "$2"
+adb install -r -i $APP "$2" # as if the app had installed itself
+adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
+adb shell am start -W -n $APP/.MainActivity
+wait_for "installs by itself"
+adb shell input keyevent KEYCODE_HOME
+for _ in $(seq 20); do [ "$(build)" -gt 1 ] && break; sleep 2; done
+echo "Quietly updated from build 1 to build $(build)"
+[ "$(build)" -gt 1 ] || { adb logcat -d | grep -iE "$APP|PackageInstaller|Capacitor" | cut -c1-300 | tail -60; exit 1; }
+adb shell am start -W -n $APP/.MainActivity
+wait_for "calories left"
+if adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -q "$APP"; then adb logcat -d | grep -E "FATAL EXCEPTION" -A25; exit 1; fi
 echo "Smoke test passed"
