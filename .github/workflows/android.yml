@@ -99,7 +99,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default # no Play services, which restart on fresh emulators and take apps with them
           arch: x86_64
           profile: pixel_6
           disable-animations: true
