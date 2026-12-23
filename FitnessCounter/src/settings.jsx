@@ -104,7 +104,7 @@ export function Settings() {
       <button class="btn quiet wide warn" onClick={wipe}>Erase everything</button></div>
     <h2 class="rule">About</h2>
     <p>FitnessCounter {ver ? ver.version : ''}</p>
-    {native && <><Switch label="Update automatically" hint="Downloads new builds from GitHub on Wi-Fi and installs them after you leave the app. Android asks you the first time." on={S.autoUpdate} onValue={v => { setS(s => { s.autoUpdate = v }); if (v) check() }} />
+    {native && <><Switch label="Update automatically" hint="Downloads new builds from GitHub on Wi-Fi and installs them after you leave the app. Android asks you to allow this once." on={S.autoUpdate} onValue={v => { setS(s => { s.autoUpdate = v }); if (v) check() }} />
       <UpdateNote />
       {['idle', 'checking', 'current'].includes(upd.phase) && <button class="btn quiet wide" disabled={upd.phase === 'checking'} onClick={() => check(true)}>{upd.phase === 'checking' ? 'Checking…' : 'Check for updates'}</button>}
       {upd.phase === 'current' && <p class="mute">You have the newest build.</p>}</>}

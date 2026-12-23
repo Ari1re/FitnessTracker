@@ -7,7 +7,8 @@ ingredients, and log a whole meal in one tap.
 Android 8 or newer.
 
 **Updates:** the app checks this repo when you open it, downloads a new build on Wi-Fi, and installs it after you
-leave the app. The first update needs your OK, and so does every update on Android 11 and older. Turn this off in Settings.
+leave the app. Tap Install on the first update and
+allow it once; Android 11 and older ask every time. Turn this off in Settings.
 
 ## What it does
 

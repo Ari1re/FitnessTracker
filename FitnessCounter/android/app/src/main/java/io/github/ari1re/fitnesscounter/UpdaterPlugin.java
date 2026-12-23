@@ -73,15 +73,9 @@ public class UpdaterPlugin extends Plugin {
         });
     }
 
-    /** Android 12+ lets an app replace itself without asking once it was also the one that installed itself. */
+    /** Android 12+ lets an app update itself without asking, once "Install unknown apps" is allowed for it. */
     private boolean canInstallSilently() {
-        if (Build.VERSION.SDK_INT < 31 || !getContext().getPackageManager().canRequestPackageInstalls()) return false;
-        try {
-            String me = getContext().getPackageName();
-            return me.equals(getContext().getPackageManager().getInstallSourceInfo(me).getInstallingPackageName());
-        } catch (Exception e) {
-            return false;
-        }
+        return Build.VERSION.SDK_INT >= 31 && getContext().getPackageManager().canRequestPackageInstalls();
     }
 
     @PluginMethod
@@ -158,7 +152,7 @@ public class UpdaterPlugin extends Plugin {
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(getContext().getPackageName());
                 params.setSize(f.length());
-                // After the first update installed this way, Android can let later ones through without asking.
+                // Android 12+ may skip its own confirmation when an app updates itself.
                 if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
                 id = installer.createSession(params);
                 try (PackageInstaller.Session s = installer.openSession(id)) {

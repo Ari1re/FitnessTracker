@@ -84,7 +84,7 @@ adb exec-out screencap -p > smoke/6-updated.png
 echo "--- quiet update test"
 adb uninstall $APP >/dev/null
 adb install "$2"
-adb install -r -i $APP "$2" # as if the app had installed itself
+sleep 35 # Android allows one silent update per 30 seconds
 adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
 adb shell am start -W -n $APP/.MainActivity
 wait_for "installs by itself"

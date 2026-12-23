@@ -1,6 +1,6 @@
 // Keeps the app current with the "latest" GitHub release.
 // A new build is downloaded in the background. Once Android allows silent updates it is installed when you
-// leave the app; until then (the first update, or Android 11 and older) Today shows an Install button.
+// leave the app; until then (before you allow it once, or on Android 11 and older) Today shows an Install button.
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { flush, state } from './store.js'
