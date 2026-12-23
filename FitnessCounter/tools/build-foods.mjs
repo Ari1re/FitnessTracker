@@ -14,3 +14,15 @@ for (const r of rows) {
 mkdirSync(new URL('../public/', import.meta.url), { recursive: true })
 writeFileSync(new URL('../public/foods.json', import.meta.url), JSON.stringify(out))
 console.log(`${out.length} foods written`)
+
+// Values for the staples, looked up by exact name so a renamed row fails the build instead of going missing.
+import { STAPLES } from '../src/library.js'
+const staples = {}
+for (const [id, , usda] of STAPLES) {
+  const r = out.find(r => r[0] === usda)
+  if (!r) throw new Error(`No USDA row called "${usda}"`)
+  const [, kcal, protein, carbs, fat, fiber, sugar, sat, sodium] = r
+  staples[id] = { kcal, protein, carbs, fat, fiber, sugar, sat, sodium }
+}
+writeFileSync(new URL('../src/staples.json', import.meta.url), JSON.stringify(staples, null, 1) + '\n')
+console.log(`${STAPLES.length} staples written`)

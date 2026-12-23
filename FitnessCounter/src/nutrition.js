@@ -8,7 +8,14 @@ export const NUTRIENTS = [
   { k: 'fiber', name: 'Fiber', unit: 'g', sub: true },
   { k: 'sugar', name: 'Sugars', unit: 'g', sub: true },
   { k: 'protein', name: 'Protein', unit: 'g' },
+  // Extras: many foods have no value for these, so they stay null rather than 0. dv = FDA Daily Value.
+  { k: 'chol', name: 'Cholesterol', unit: 'mg', dv: 300, extra: true, limit: true },
+  { k: 'potassium', name: 'Potassium', unit: 'mg', dv: 4700, extra: true },
+  { k: 'calcium', name: 'Calcium', unit: 'mg', dv: 1300, extra: true },
+  { k: 'iron', name: 'Iron', unit: 'mg', dv: 18, extra: true },
+  { k: 'vitd', name: 'Vitamin D', unit: 'mcg', dv: 20, extra: true },
 ]
+export const LIMITS = ['sat', 'sodium', 'sugar', 'chol']
 export const KEYS = NUTRIENTS.map(n => n.k)
 export const MIN_KCAL = 1200
 
@@ -54,12 +61,23 @@ export function foodNutrition(food, qty, unit) {
   return b == null || !Number.isFinite(b) ? null : scale(food.per100, b / 100)
 }
 
+/** A staple filled with a real product keeps its own units but takes the product's nutrition. */
+export function resolve(foods, id) {
+  const f = foods[id], r = f?.role && f.fill ? foods[f.fill] : null
+  if (!r) return f
+  const perMl = r.base === 'ml' ? (f.cupG ? VOLUME.cup / f.cupG : 1) : 1 // label is per ml, staple is weighed
+  return { ...f, per100: scale(r.per100, perMl), using: r.name, brand: r.brand }
+}
+
 export function mealTotals(meal, foods) {
   const parts = meal.items.map(i => {
-    const f = foods[i.foodId]
+    const f = resolve(foods, i.foodId)
     return f ? foodNutrition(f, i.qty, i.unit) : null
   })
-  return { total: sum(parts), missing: parts.filter(p => !p).length }
+  // A nutrient no ingredient has a value for stays unknown instead of turning into 0.
+  const total = sum(parts)
+  for (const k of KEYS) if (parts.length && parts.every(p => p?.[k] == null)) total[k] = null
+  return { total, missing: parts.filter(p => !p).length }
 }
 /** unit is 'serving' or a weight when the cooked weight is known */
 export function mealNutrition(meal, foods, qty, unit = 'serving') {
@@ -111,13 +129,15 @@ export function fromOFF(p) {
   if (kcal == null) { const kj = per('energy-kj') ?? per('energy'); kcal = kj == null ? null : kj / 4.184 }
   const g = v => v == null ? null : Math.round(v * 100) / 100
   const sodium = per('sodium')
+  const mg = (key, f = 1000) => { const v = per(key); return v == null ? null : Math.round(v * f * 100) / 100 }
   const text = String(p.serving_size || '')
   const base = (p.serving_quantity_unit || p.product_quantity_unit || '').toLowerCase() === 'ml' || (!p.serving_quantity_unit && /\d\s*ml\b/i.test(text) && !/\d\s*g\b/i.test(text)) ? 'ml' : 'g'
   const brand = Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0].trim()
   return {
     name: p.product_name || '', brand: brand || '', barcode: String(p.code || ''), source: 'Open Food Facts', base,
     per100: { kcal: kcal == null ? null : Math.round(kcal * 10) / 10, protein: g(per('proteins')), carbs: g(per('carbohydrates')), fat: g(per('fat')),
-      fiber: g(per('fiber')), sugar: g(per('sugars')), sat: g(per('saturated-fat')), sodium: sodium == null ? null : Math.round(sodium * 1000) },
+      fiber: g(per('fiber')), sugar: g(per('sugars')), sat: g(per('saturated-fat')), sodium: sodium == null ? null : Math.round(sodium * 1000),
+      chol: mg('cholesterol'), potassium: mg('potassium'), calcium: mg('calcium'), iron: mg('iron'), vitd: mg('vitamin-d', 1e6) },
     servings: amt > 0 ? [{ label: 'serving', amt }] : [],
   }
 }
@@ -161,3 +181,55 @@ export function expandUpcE(c) {
   const mid = x <= '2' ? a + b + x + '0000' + d + e + f : x === '3' ? a + b + d + '00000' + e + f : x === '4' ? a + b + d + e + '00000' + f : a + b + d + e + f + '0000' + x
   return n + mid + chk
 }
+
+/** The day's goals: training days get extra calories, all of it as carbs. */
+export function goalsFor(settings, date) {
+  const g = settings.goals, c = settings.cycle
+  if (!c?.extra || !c.days.includes(parseDay(date).getDay())) return g
+  return { ...g, kcal: g.kcal + c.extra, carbs: Math.round(g.carbs + c.extra / 4) }
+}
+
+/** What is usually logged in this part of the day, most frequent first, minus what is there already. */
+export function usual(days, slot, today, limit = 5, span = 30) {
+  const seen = new Map(), have = new Set((days[today]?.entries || []).filter(e => e.slot === slot).map(e => e.refId))
+  for (let i = 1; i <= span; i++) for (const e of days[addDays(today, -i)]?.entries || []) {
+    if (e.slot !== slot || !e.refId || have.has(e.refId)) continue
+    const x = seen.get(e.refId)
+    if (x) x.count++; else seen.set(e.refId, { count: 1, last: e })
+  }
+  return [...seen.values()].filter(x => x.count > 1).sort((a, b) => b.count - a.count).slice(0, limit).map(x => x.last)
+}
+
+/** Foods that gave the most of one nutrient. */
+export function topSources(entries, k, limit = 5) {
+  const by = new Map()
+  for (const e of entries) if (e.n?.[k]) by.set(e.name, (by.get(e.name) || 0) + e.n[k])
+  const all = [...by.values()].reduce((a, b) => a + b, 0)
+  return [...by].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name, amount]) => ({ name, amount, share: amount / all }))
+}
+/** How many entries carry a value for a nutrient. */
+export const coverage = (entries, k) => entries.filter(e => e.n?.[k] != null).length
+
+/** Smoothed weight: each day moves the trend a tenth of the way to the scale reading. */
+export function trend(points) {
+  let t = null, prev = null
+  return points.map(({ k, v }) => {
+    const gap = prev ? Math.max(1, Math.round((parseDay(k) - parseDay(prev)) / 864e5)) : 0
+    t = t == null ? v : t + (v - t) * (1 - 0.9 ** gap); prev = k
+    return { k, v: t }
+  })
+}
+
+/** Calories burned a day, worked back from what was eaten and how the weight trend moved. Null until there is enough data. */
+export function estimateBurn(days, body, today, span = 28) {
+  const eaten = [], w = []
+  for (const k of Object.keys(body).sort()) if (body[k].weight != null && k <= today) w.push({ k, v: body[k].weight })
+  for (let i = 1; i <= span; i++) { const t = dayTotals(days[addDays(today, -i)]).kcal; if (t >= 800) eaten.push(t) }
+  const from = addDays(today, -span), t = trend(w), inside = t.filter(p => p.k >= from)
+  if (eaten.length < 14 || inside.length < 5) return { need: { days: Math.max(0, 14 - eaten.length), weights: Math.max(0, 5 - inside.length) } }
+  const a = inside[0], b = inside.at(-1), len = (parseDay(b.k) - parseDay(a.k)) / 864e5
+  if (len < 13) return { need: { days: 0, weights: 1 } }
+  const kcal = eaten.reduce((x, y) => x + y, 0) / eaten.length - (b.v - a.v) * 7700 / len
+  return { kcal: Math.round(kcal / 10) * 10, days: eaten.length }
+}
+export const minGoalKg = cm => 18.5 * (cm / 100) ** 2

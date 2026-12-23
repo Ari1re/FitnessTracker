@@ -1,22 +1,24 @@
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { KEYS, normCode } from './nutrition.js'
+import { seedStaples } from './library.js'
+import staples from './staples.json'
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const fresh = () => ({
   v: 1, seq: 0,
   settings: {
-    units: 'us', theme: 'auto', eatBack: true, autoUpdate: true, slots: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'], goalsSet: false,
+    units: 'us', theme: 'auto', eatBack: true, autoUpdate: true, accent: 'berry', cycle: { days: [], extra: 0 }, slots: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'], goalsSet: false,
     goals: { kcal: 2000, protein: 125, carbs: 225, fat: 65, fiber: 28, sugar: 50, sat: 20, sodium: 2300, water: 2000 },
-    profile: { cm: null, age: null, formula: null, activity: 1.375, change: 0, split: 0 },
+    profile: { cm: null, age: null, formula: null, activity: 1.375, change: 0, split: 0, goalKg: null },
     reminders: [{ on: false, time: '09:00' }, { on: false, time: '13:00' }, { on: false, time: '19:00' }],
   },
-  foods: {}, meals: {}, days: {}, body: {},
+  foods: {}, meals: {}, days: {}, body: {}, groceries: [],
 })
 
 const native = Capacitor.isNativePlatform()
 const subs = new Set()
-export let state = fresh()
+export let state = seedStaples(fresh(), staples)
 export let saveError = null
 
 // Two files written in turn, each stamped with a sequence number. If a write is cut off
@@ -56,6 +58,7 @@ export function validate(s) {
   const f = fresh()
   s.settings = { ...f.settings, ...s.settings, goals: { ...f.settings.goals, ...s.settings.goals }, profile: { ...f.settings.profile, ...s.settings.profile } }
   if (!Array.isArray(s.settings.slots) || !s.settings.slots.length) s.settings.slots = f.settings.slots
+  if (!Array.isArray(s.groceries)) s.groceries = []
   for (const m of Object.values(s.meals)) if (!Array.isArray(m.items)) m.items = []
   for (const x of Object.values(s.foods)) { x.per100 ||= {}; x.servings ||= [] }
   return s
@@ -63,12 +66,13 @@ export function validate(s) {
 export async function load() {
   const found = (await Promise.all([readSlot(0), readSlot(1)])).filter(Boolean).sort((a, b) => b.seq - a.seq)
   if (found[0]) state = found[0]
+  seedStaples(state, staples)
   // Foods that were only looked at, never used, are dropped here.
   const inMeals = new Set(Object.values(state.meals).flatMap(m => m.items.map(i => i.foodId)))
-  for (const f of Object.values(state.foods)) if (!f.inPantry && !inMeals.has(f.id)) delete state.foods[f.id]
+  for (const f of Object.values(state.foods)) if (!f.role && !f.inPantry && !inMeals.has(f.id)) delete state.foods[f.id]
 }
 export function mutate(fn) { fn(state); save(); emit() }
-export function replaceAll(next) { const seq = state.seq; state = validate(next); state.seq = seq; save(); emit() }
+export function replaceAll(next) { const seq = state.seq; state = seedStaples(validate(next), staples); state.seq = seq; save(); emit() }
 
 export const day = k => state.days[k] || { entries: [], exercise: [], water: 0 }
 const openDay = k => (state.days[k] ||= { entries: [], exercise: [], water: 0 })
@@ -111,3 +115,9 @@ export const latestBody = key => {
   return d ? state.body[d][key] : null
 }
 export function saveMeal(m) { mutate(s => { s.meals[m.id] = { used: Date.now(), ...m } }) }
+
+export function addGroceries(names) {
+  let added = 0
+  mutate(s => { for (const name of names) if (!s.groceries.some(g => !g.done && g.name.toLowerCase() === name.toLowerCase())) { s.groceries.push({ id: uid(), name, done: false }); added++ } })
+  return added
+}

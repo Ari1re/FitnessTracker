@@ -68,7 +68,7 @@ async function installQuietly() {
 export function UpdateNote() {
   if (!['available', 'downloading', 'ready', 'installing'].includes(upd.phase)) return null
   const busy = upd.phase === 'downloading' || upd.phase === 'installing'
-  return <div class="note" role="status"><p><b>{{ available: 'Update available', downloading: `Downloading update, ${upd.pct}%`, ready: 'Update ready', installing: 'Installing update' }[upd.phase]}</b></p>
+  return <div class="note hot" role="status"><p><b>{{ available: 'Update available', downloading: `Downloading update, ${upd.pct}%`, ready: 'Update ready', installing: 'Installing update' }[upd.phase]}</b></p>
     <p>{upd.phase === 'installing' ? 'The app closes when it is done. Open it again to use the new version.' : upd.phase === 'ready' && upd.silent && state.settings.autoUpdate ? 'It installs by itself after you leave the app.' : 'Your diary, pantry and meals are kept.'}</p>
     {!busy && <button class="btn wide" onClick={updateNow}>{upd.phase === 'ready' ? 'Install now' : 'Download and install'}</button>}</div>
 }

@@ -28,11 +28,13 @@ adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
 adb exec-out screencap -p > smoke/1-open.png
 
+tap "Activity" || true
 for _ in 1 2 3 4 5 6; do tap "+ 8 oz" && break; adb shell input swipe 500 1700 500 1100 400; sleep 1; done
 sleep 2
 adb shell am force-stop $APP
 adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
+tap "Activity" || true # its own tab since 0.2; older releases show water on the first screen
 wait_for "8 fl oz"
 adb exec-out screencap -p > smoke/2-after-restart.png
 adb shell input tap 540 2200; sleep 6
@@ -53,6 +55,7 @@ adb install "$2"
 adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
 adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
+tap "Activity" || true
 for _ in 1 2 3 4 5 6; do tap "+ 8 oz" && break; adb shell input swipe 500 1700 500 1100 400; sleep 1; done
 sleep 2
 adb shell am force-stop $APP # reopen so the page is at the top
@@ -78,6 +81,7 @@ echo "Updated from build 1 to build $(build)"
 sleep 3
 adb shell am start -W -n $APP/.MainActivity
 wait_for "calories left"
+tap "Activity" || true # its own tab since 0.2; older releases show water on the first screen
 wait_for "8 fl oz"
 adb exec-out screencap -p > smoke/6-updated.png
 

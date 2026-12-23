@@ -49,3 +49,46 @@ test('days', () => {
   assert.equal(N.streak({ '2026-12-22': d, '2026-12-21': d }, '2026-12-23'), 2); assert.equal(N.streak({}, '2026-12-23'), 0)
   near(N.exerciseKcal(5, 70, 30), 140)
 })
+test('training days, usual foods, sources', () => {
+  const s = { goals: { kcal: 2000, carbs: 200 }, cycle: { days: [3], extra: 400 } }
+  assert.deepEqual(N.goalsFor(s, '2026-12-23'), { kcal: 2400, carbs: 300 }); assert.equal(N.goalsFor(s, '2026-12-24').kcal, 2000)
+  const e = (refId, slot = 0) => ({ refId, slot, name: refId, n: { kcal: 100, protein: 10 } })
+  const days = { '2026-12-22': { entries: [e('a'), e('b'), e('c')] }, '2026-12-21': { entries: [e('a'), e('b')] }, '2026-12-20': { entries: [e('a'), e('d', 1)] }, '2026-12-23': { entries: [e('b')] } }
+  assert.deepEqual(N.usual(days, 0, '2026-12-23').map(x => x.refId), ['a'])
+  const t = N.topSources([e('x'), e('x'), e('y'), { name: 'z', n: { protein: null } }], 'protein'); assert.equal(t[0].name, 'x'); near(t[0].share, 2 / 3); assert.equal(t.length, 2)
+  assert.equal(N.coverage([e('x'), { n: {} }], 'protein'), 1)
+})
+test('unknown nutrients stay unknown in meals', () => {
+  const foods = { a: rice, b: { base: 'g', per100: { kcal: 100, iron: 2 }, servings: [] } }
+  assert.equal(N.mealNutrition({ servings: 1, items: [{ foodId: 'a', qty: 100, unit: 'g' }] }, foods, 1).iron, null)
+  near(N.mealNutrition({ servings: 1, items: [{ foodId: 'a', qty: 100, unit: 'g' }, { foodId: 'b', qty: 100, unit: 'g' }] }, foods, 1).iron, 2)
+})
+test('weight trend and real burn', () => {
+  const t = N.trend([{ k: '2026-12-01', v: 70 }, { k: '2026-12-02', v: 71 }]); near(t[1].v, 70.1)
+  const days = {}, body = {}
+  for (let i = 0; i < 60; i++) { const k = N.addDays('2026-12-23', -i); days[k] = { entries: [{ n: { kcal: 2000 } }] }; body[k] = { weight: 70 } }
+  assert.equal(N.estimateBurn(days, body, '2026-12-23').kcal, 2000)
+  for (let i = 0; i < 60; i++) body[N.addDays('2026-12-23', -i)].weight = 70 + i * .05 // losing 0.05 kg a day
+  near(N.estimateBurn(days, body, '2026-12-23').kcal, 2385, 25)
+  assert.ok(N.estimateBurn({}, {}, '2026-12-23').need.days === 14); near(N.minGoalKg(170), 53.5, .1)
+})
+
+test('staples and meal ideas', async () => {
+  const { IDEAS, STAPLES, TAGS, seedStaples } = await import('../src/library.js')
+  const values = JSON.parse(readFileSync(new URL('../src/staples.json', import.meta.url)))
+  const { foods } = seedStaples({ foods: { 'g:oats': { fill: 'mine' }, mine: { id: 'mine', name: 'My oats', base: 'g', per100: { kcal: 400, protein: 10 }, servings: [] } } }, values)
+  assert.equal(new Set(STAPLES.map(s => s[0])).size, STAPLES.length); assert.equal(new Set(IDEAS.map(i => i.id)).size, IDEAS.length)
+  const oats = N.resolve(foods, 'g:oats'); assert.equal(oats.using, 'My oats'); near(N.foodNutrition(oats, 1, 'cup').kcal, 324)
+  delete foods.mine; near(N.foodNutrition(N.resolve(foods, 'g:oats'), 100, 'g').kcal, 379)
+  foods.m = { name: 'Label milk', base: 'ml', per100: { kcal: 50 }, servings: [] }; foods['g:milk'].fill = 'm'
+  near(N.foodNutrition(N.resolve(foods, 'g:milk'), 1, 'cup').kcal, 118.3, .1); foods['g:milk'].fill = null
+  for (const m of IDEAS) {
+    const { missing } = N.mealTotals(m, foods), n = N.mealNutrition(m, foods, 1), line = `${m.name}: ${Math.round(n.kcal)} cal, P${Math.round(n.protein)} C${Math.round(n.carbs)} F${Math.round(n.fat)}`
+    console.log(line, m.tags.join(' '))
+    assert.equal(missing, 0, line); assert.ok(m.tags.every(t => TAGS.some(x => x[0] === t)))
+    if (m.tags.includes('loss')) assert.ok(n.kcal >= 280 && n.kcal <= 500 && n.protein >= 18, line)
+    if (m.tags.includes('post')) assert.ok(n.protein >= 25 && n.carbs >= 30, line)
+    if (m.tags.includes('pre')) assert.ok(n.carbs * 4 / n.kcal > .45, line)
+    if (m.tags.includes('veg')) assert.ok(!m.items.some(i => /chicken|turkey|beef|salmon|tuna|shrimp/.test(i.foodId)), line)
+  }
+})

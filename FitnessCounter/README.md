@@ -12,12 +12,13 @@ allow it once; Android 11 and older ask every time. Turn this off in Settings.
 
 ## What it does
 
-- **Diary**: calories and macros left today, plus fiber, sugars, saturated fat and sodium. Copy yesterday, quick add, or save what you logged as a meal.
-- **Pantry**: scan a barcode once (Open Food Facts) and the food is kept on the phone, so it works offline afterwards. Unknown products can be typed in from the label.
-- **Meals**: any number of ingredients, each in grams, ounces, cups, spoons or the food's own serving. Log by serving, or by cooked weight.
-- **Basic foods**: about 7,200 USDA foods, searchable offline.
-- **Goals**: set your own, or work them out with the Mifflin-St Jeor formula. 1,200 calories is the lowest goal.
-- Water, exercise, weight, body measurements, charts, reminders, backup and CSV export.
+- **Today**, in three tabs: *Diary* (calorie ring, macros, meals), *Nutrients* (fiber, sodium, vitamins, minerals, and which foods they came from) and *Activity* (water, exercise, weight, note).
+- **Food**, in four tabs: *Pantry* (scanned foods and general staples), *Meals* (your own, from measured ingredients), *Ideas* (24 workout and weight loss meals) and *Groceries*.
+- **Staples**: oats, eggs, rice and 54 more start with USDA values. Pick or scan your own product for one and every meal that uses it follows.
+- **Fast logging**: one-tap add, your usual foods for each meal, copy from any day, quick calories.
+- **Progress**: streak, calorie chart, top foods, smoothed weight trend, body measurements, and an estimate of what you really burn.
+- **Goals**: set your own or work them out, with extra calories on training days. 1,200 calories is the lowest goal.
+- Light and dark themes, four colors, reminders, backup and CSV export. Works offline, no account.
 
 ## Development
 
