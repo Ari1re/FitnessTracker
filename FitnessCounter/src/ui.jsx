@@ -6,7 +6,7 @@ import { state, subscribe } from './store.js'
 export const nav = { tab: 'today', stack: [], date: dayKey() }
 let toastState = null, busyText = null, askState = null
 const listeners = new Set()
-const ping = () => listeners.forEach(f => f())
+export const ping = () => listeners.forEach(f => f())
 let pageId = 0
 export const push = (Comp, props = {}) => { document.activeElement?.blur?.(); nav.stack = [...nav.stack, { id: ++pageId, Comp, props }]; ping() }
 export const pop = (n = 1) => { nav.stack = nav.stack.slice(0, Math.max(0, nav.stack.length - n)); ping() }

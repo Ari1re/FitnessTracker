@@ -3,6 +3,7 @@ import { ACTIVITIES, NUTRIENTS, addDays, burned, dayTotals, exerciseKcal, parseA
 import { addEntry, day, editBody, editDay, latestBody, state, uid } from './store.js'
 import { Choice, Field, Icon, IconBtn, Meter, NumField, Page, amountText, dateText, fmt, kc, nav, pop, push, setDate, toast, us, waterText, weightIn, weightOut } from './ui.jsx'
 import { editEntry, mealFromSlot, openAdd } from './food.jsx'
+import { UpdateNote } from './update.jsx'
 import { Goals, Settings } from './settings.jsx'
 
 export function Today() {
@@ -15,6 +16,7 @@ export function Today() {
       <label class="date"><h1>{dateText(date)}</h1><input type="date" aria-label="Pick a day" value={date} onChange={e => e.currentTarget.value && setDate(e.currentTarget.value)} /></label>
       <IconBtn n="next" label="Next day" onClick={() => setDate(addDays(date, 1))} /><span class="grow" /><IconBtn n="gear" label="Settings" onClick={() => push(Settings)} /></header>
     <main class="sheet">
+      <UpdateNote />
       {!S.goalsSet && <button class="note tap" onClick={() => push(Goals)}><b>Set your goals</b> The numbers below use a general 2,000 calorie day until you do.</button>}
       <section aria-label="Day summary">
         <div class="hero"><b class="num">{kc(Math.abs(left))}</b><span>{left >= 0 ? 'calories left' : 'calories over'}</span></div>

@@ -1,0 +1,72 @@
+// Keeps the app current with the "latest" GitHub release.
+// A new build is downloaded quietly, then installed the next time the app is opened, or right away if asked.
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { App } from '@capacitor/app'
+import { flush, state } from './store.js'
+import { checkUpdate } from './sources.js'
+import { ask, ping, toast } from './ui.jsx'
+
+const native = Capacitor.isNativePlatform()
+const Updater = registerPlugin('Updater')
+export const upd = { phase: 'idle', build: 0, name: '', url: '', pct: 0 }
+const set = p => { Object.assign(upd, p); ping() }
+const mem = { get: k => { try { return +localStorage.getItem(k) || 0 } catch { return 0 } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { /* only a convenience */ } } }
+const HOUR = 3600e3
+let checking = false
+
+async function download() {
+  set({ phase: 'downloading', pct: 0 })
+  try { await Updater.download({ url: upd.url }); set({ phase: 'ready' }); return true } catch (e) { set({ phase: 'available' }); throw e }
+}
+async function install() {
+  let { allowed } = await Updater.status()
+  if (!allowed) {
+    if (!await ask('Android needs your OK before FitnessCounter can update itself. Turn on “Allow from this source” on the next screen, then come back.', 'Open settings')) return
+    allowed = (await Updater.askPermission()).allowed
+    if (!allowed) return toast('Updates stay off until that switch is on.')
+  }
+  mem.set('update-tried', upd.build)
+  await flush()
+  set({ phase: 'installing' })
+  try { await Updater.install() } catch (e) { set({ phase: 'available' }); toast(`Update failed: ${e.message}`) }
+}
+export async function updateNow() {
+  try { if (upd.phase !== 'ready') await download(); await install() } catch (e) { toast(`Update failed: ${e.message}`) }
+}
+export async function check(byHand) {
+  if (!native || checking || ['downloading', 'installing'].includes(upd.phase)) return
+  if (!byHand && (!state.settings.autoUpdate || Date.now() - mem.get('update-checked') < HOUR)) return
+  checking = true
+  if (byHand) set({ phase: 'checking' })
+  try {
+    const mine = +(await App.getInfo()).build, r = await checkUpdate(mine)
+    mem.set('update-checked', Date.now())
+    if (!r.newer || !r.url) return set({ phase: 'current' })
+    const s = await Updater.status()
+    set({ build: r.build, name: r.name, url: r.url, phase: s.downloaded >= r.build ? 'ready' : 'available' })
+    if (upd.phase === 'available' && state.settings.autoUpdate && !s.metered) await download().catch(() => {})
+  } catch { if (byHand) { set({ phase: 'idle' }); toast('Could not reach GitHub.') } } finally { checking = false }
+}
+export async function startUpdates() {
+  if (!native) return
+  Updater.addListener('progress', p => set({ pct: p.percent }))
+  Updater.addListener('installed', r => { if (!r.ok) { set({ phase: 'ready' }); toast(r.cancelled ? 'Update cancelled. You can install it later from Today or Settings.' : `Update failed: ${r.message || 'Android refused it'}`) } })
+  App.addListener('resume', () => check())
+  try {
+    const s = await Updater.status()
+    if (s.downloaded) {
+      set({ phase: 'ready', build: s.downloaded, name: `build ${s.downloaded}` })
+      // One automatic try per build, so saying no is respected.
+      if (state.settings.autoUpdate && s.allowed && mem.get('update-tried') !== s.downloaded) return install()
+    }
+  } catch { /* the check below still runs */ }
+  check()
+}
+
+export function UpdateNote() {
+  if (!['available', 'downloading', 'ready', 'installing'].includes(upd.phase)) return null
+  const busy = upd.phase === 'downloading' || upd.phase === 'installing'
+  return <div class="note" role="status"><p><b>{{ available: 'Update available', downloading: `Downloading update, ${upd.pct}%`, ready: 'Update ready', installing: 'Installing update' }[upd.phase]}</b></p>
+    <p>{upd.phase === 'installing' ? 'The app closes and opens again when it is done.' : 'Your diary, pantry and meals are kept.'}</p>
+    {!busy && <button class="btn wide" onClick={updateNow}>{upd.phase === 'ready' ? 'Install now' : 'Download and install'}</button>}</div>
+}

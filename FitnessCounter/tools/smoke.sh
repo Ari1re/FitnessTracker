@@ -31,4 +31,36 @@ adb exec-out screencap -p > smoke/2-after-restart.png
 adb shell input tap 540 2200; sleep 6
 adb exec-out screencap -p > smoke/3-scan.png
 if adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -q "$APP"; then adb logcat -d | grep -E "FATAL EXCEPTION" -A25; exit 1; fi
+
+echo "--- update test"
+build() { adb shell dumpsys package $APP | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
+adb uninstall $APP >/dev/null
+adb install "$2"
+adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
+adb shell am start -W -n $APP/.MainActivity
+wait_for "calories left"
+for _ in 1 2 3 4 5 6; do tap "+ 8 oz" && break; adb shell input swipe 500 1700 500 1100 400; sleep 1; done
+for _ in 1 2 3; do adb shell input swipe 500 700 500 1900 200; done
+for _ in $(seq 30); do screen; grep -qE "Update ready|Update available" smoke/ui.xml && break; sleep 2; done
+adb exec-out screencap -p > smoke/4-update.png
+tap "Install now" || tap "Download and install"
+for _ in $(seq 40); do
+  [ "$(build)" -gt 1 ] && break
+  screen; adb exec-out screencap -p > smoke/5-confirm.png
+  xy=$(python3 -c '
+import re
+for n in re.findall(r"<node [^>]*>", open("smoke/ui.xml", encoding="utf8").read()):
+    if re.search(r"text=\"(Update|Install|UPDATE|INSTALL)\"", n) and "clickable=\"true\"" in n:
+        x,y,X,Y = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n).groups()); print((x+X)//2, (y+Y)//2); break')
+  [ -n "$xy" ] && adb shell input tap $xy
+  sleep 3
+done
+echo "Updated from build 1 to build $(build)"
+[ "$(build)" -gt 1 ] || { adb logcat -d -t 600 | grep -iE "$APP|PackageInstaller|Capacitor" | tail -60; exit 1; }
+sleep 8
+adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true
+if ! adb shell pidof $APP; then echo "NOTE: app did not reopen by itself"; adb shell am start -W -n $APP/.MainActivity; fi
+wait_for "calories left"
+wait_for "8 fl oz"
+adb exec-out screencap -p > smoke/6-updated.png
 echo "Smoke test passed"

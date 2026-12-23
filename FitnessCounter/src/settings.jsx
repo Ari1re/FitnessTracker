@@ -6,8 +6,9 @@ import { Share } from '@capacitor/share'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { MIN_KCAL, NUTRIENTS, dayKey, parseAmount, suggestGoals } from './nutrition.js'
 import { fresh, latestBody, mutate, replaceAll, state, validate } from './store.js'
-import { REPO, checkUpdate } from './sources.js'
-import { Choice, Field, NumField, Page, Switch, ask, busy, fmt, kc, lenIn, lenOut, pop, push, toast, us, weightIn, weightOut } from './ui.jsx'
+import { REPO } from './sources.js'
+import { UpdateNote, check, upd } from './update.jsx'
+import { Choice, Field, NumField, Page, Switch, ask, fmt, kc, lenIn, lenOut, pop, push, toast, us, weightIn, weightOut } from './ui.jsx'
 
 const native = Capacitor.isNativePlatform()
 const SPLITS = [[[25, 45, 30], 'Balanced'], [[35, 35, 30], 'High protein'], [[30, 25, 45], 'Lower carb']]
@@ -73,7 +74,7 @@ export function csv() {
 }
 
 export function Settings() {
-  const S = state.settings, file = useRef(), [ver, setVer] = useState(null), [upd, setUpd] = useState(null)
+  const S = state.settings, file = useRef(), [ver, setVer] = useState(null)
   if (native && !ver) App.getInfo().then(setVer)
   const setS = fn => mutate(s => fn(s.settings))
   const remind = async fn => { setS(fn); try { if (!await applyReminders()) { setS(s => s.reminders.forEach(r => { r.on = false })); toast('Notifications are off for FitnessCounter. Allow them in Android settings.') } } catch { toast('The reminder could not be set.') } }
@@ -84,7 +85,6 @@ export function Settings() {
     let next; try { next = validate(JSON.parse(await f.text())) } catch { return toast('That file is not a FitnessCounter backup.') }
     if (await ask(`Replace everything in the app with this backup? It has ${Object.keys(next.days).length} days, ${Object.keys(next.foods).length} foods and ${Object.keys(next.meals).length} meals.`, 'Replace', true)) { replaceAll(next); applyReminders().catch(() => {}); toast('Backup restored') }
   }
-  const check = async () => { busy('Checking GitHub'); try { setUpd(await checkUpdate(+ver?.build || 0)) } catch { toast('Could not reach GitHub.') } busy(null) }
   const wipe = async () => { if (await ask('Erase all food, meals and history on this phone? Save a backup first if you might want it.', 'Erase everything', true)) { replaceAll(fresh()); applyReminders().catch(() => {}); toast('Everything erased') } }
   return <Page title="Settings">
     <button class="btn wide" onClick={() => push(Goals)}>Goals</button>
@@ -104,7 +104,10 @@ export function Settings() {
       <button class="btn quiet wide warn" onClick={wipe}>Erase everything</button></div>
     <h2 class="rule">About</h2>
     <p>FitnessCounter {ver ? ver.version : ''}</p>
-    {native && (upd ? upd.newer ? <a class="btn wide" href={upd.url} target="_blank">Download {upd.name}</a> : <p class="mute">You have the newest build.</p> : <button class="btn quiet wide" onClick={check}>Check for updates</button>)}
+    {native && <><Switch label="Update automatically" hint="Downloads new builds from GitHub on Wi-Fi and installs them when you next open the app." on={S.autoUpdate} onValue={v => { setS(s => { s.autoUpdate = v }); if (v) check() }} />
+      <UpdateNote />
+      {['idle', 'checking', 'current'].includes(upd.phase) && <button class="btn quiet wide" disabled={upd.phase === 'checking'} onClick={() => check(true)}>{upd.phase === 'checking' ? 'Checking…' : 'Check for updates'}</button>}
+      {upd.phase === 'current' && <p class="mute">You have the newest build.</p>}</>}
     <p class="mute">Packaged food data: Open Food Facts, under the Open Database License. Basic foods: USDA SR Legacy, via the TempoLife dataset (tempolife.app), CC BY 4.0. Values are references and this app is not medical advice.</p>
     <p><a href={`https://github.com/${REPO}`} target="_blank">Source code on GitHub</a></p>
   </Page>

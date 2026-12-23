@@ -69,16 +69,26 @@ jobs:
       - name: Name and check the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/FitnessCounter-$VERSION_NAME.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "out/FitnessCounter.apk"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs "out/FitnessCounter-$VERSION_NAME.apk"
-          "$BT/aapt2" dump badging "out/FitnessCounter-$VERSION_NAME.apk" | grep -E "^package|sdkVersion|targetSdk|permission|launchable"
-          unzip -l "out/FitnessCounter-$VERSION_NAME.apk" | grep -E "assets/public/(index.html|foods.json)"
+          "$BT/apksigner" verify --print-certs "out/FitnessCounter.apk"
+          "$BT/aapt2" dump badging "out/FitnessCounter.apk" | grep -E "^package|sdkVersion|targetSdk|permission|launchable"
+          unzip -l "out/FitnessCounter.apk" | grep -E "assets/public/(index.html|foods.json)"
 
       - uses: actions/upload-artifact@v4
         with:
           name: FitnessCounter-${{ env.VERSION_NAME }}
           path: FitnessCounter/out/*.apk
+
+      # The same app stamped as build 1, to prove it can update itself from the live release.
+      - name: Build an old copy for the update test
+        working-directory: FitnessCounter/android
+        env:
+          VERSION_CODE: 1
+          VERSION_NAME: 0.0.1
+        run: |
+          ./gradlew :app:assembleRelease --console=plain -q
+          mkdir -p ../old && cp app/build/outputs/apk/release/app-release.apk ../old/old.apk
 
       - name: Let the emulator use hardware speed
         run: |
@@ -94,7 +104,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: FitnessCounter
-          script: bash tools/smoke.sh out/*.apk
+          script: bash tools/smoke.sh out/FitnessCounter.apk old/old.apk
 
       - uses: actions/upload-artifact@v4
         if: always()

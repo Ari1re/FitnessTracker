@@ -6,7 +6,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const fresh = () => ({
   v: 1, seq: 0,
   settings: {
-    units: 'us', theme: 'auto', eatBack: true, slots: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'], goalsSet: false,
+    units: 'us', theme: 'auto', eatBack: true, autoUpdate: true, slots: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'], goalsSet: false,
     goals: { kcal: 2000, protein: 125, carbs: 225, fat: 65, fiber: 28, sugar: 50, sat: 20, sodium: 2300, water: 2000 },
     profile: { cm: null, age: null, formula: null, activity: 1.375, change: 0, split: 0 },
     reminders: [{ on: false, time: '09:00' }, { on: false, time: '13:00' }, { on: false, time: '19:00' }],
@@ -45,6 +45,8 @@ function save() {
     } catch (e) { saveError = String(e?.message || e); emit() }
   })
 }
+/** Resolves once everything changed so far is on disk. */
+export const flush = () => chain
 const emit = () => subs.forEach(f => f())
 export const subscribe = f => (subs.add(f), () => subs.delete(f))
 

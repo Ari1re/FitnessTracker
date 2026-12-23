@@ -73,5 +73,5 @@ export async function checkUpdate(currentBuild) {
   if (status !== 200) throw new Error('GitHub is not answering')
   const code = +(/versionCode: (\d+)/.exec(data.body || '')?.[1] || 0)
   const apk = (data.assets || []).find(a => a.name.endsWith('.apk'))
-  return { newer: code > currentBuild, url: apk?.browser_download_url, name: data.name }
+  return { newer: code > currentBuild, build: code, url: apk?.browser_download_url, name: data.name }
 }

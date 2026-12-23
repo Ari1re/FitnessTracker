@@ -7,6 +7,7 @@ import { dayKey } from './nutrition.js'
 import { load, saveError, state } from './store.js'
 import { Icon, Overlays, back, nav, setDate, setTab, useApp } from './ui.jsx'
 import { Meals, Pantry, logFood, startScan } from './food.jsx'
+import { startUpdates } from './update.jsx'
 import { Today } from './today.jsx'
 import { Progress } from './progress.jsx'
 
@@ -31,6 +32,7 @@ function Root() {
 await load()
 render(<Root />, document.getElementById('app'))
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme)
+startUpdates()
 if (Capacitor.isNativePlatform()) {
   Native.addListener('backButton', () => { if (!back()) Native.minimizeApp() })
   let last = dayKey()
